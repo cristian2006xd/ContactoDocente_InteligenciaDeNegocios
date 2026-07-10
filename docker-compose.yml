@@ -1,0 +1,52 @@
+services:
+  db_operaciones:
+    image: mysql:8.0
+    container_name: cinehub_db_operaciones
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-CineHub_Root_2026!}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-cine_operaciones}
+      MYSQL_USER: ${MYSQL_USER:-cinehub_ops}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-CineHub_Ops_2026!}
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./mysql-init:/docker-entrypoint-initdb.d:ro
+      - db_operaciones_data:/var/lib/mysql
+    command: --default-authentication-plugin=mysql_native_password --max_allowed_packet=256M
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-CineHub_Root_2026!}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - cinehub_net
+
+  db_gestion:
+    image: postgres:16
+    container_name: cinehub_db_gestion
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cine_gestion}
+      POSTGRES_USER: ${POSTGRES_USER:-cinehub_gestion}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-CineHub_Gestion_2026!}
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+      - db_gestion_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cinehub_gestion} -d ${POSTGRES_DB:-cine_gestion}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - cinehub_net
+
+networks:
+  cinehub_net:
+    driver: bridge
+
+volumes:
+  db_operaciones_data:
+  db_gestion_data:
